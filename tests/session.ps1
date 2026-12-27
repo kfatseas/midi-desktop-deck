@@ -1,9 +1,8 @@
 # Opt-in live Core Audio check. Requires a usable playback device.
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
-$compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+. (Join-Path $PSScriptRoot '..\src\Build\Inputs.ps1')
 $exe = Join-Path ([IO.Path]::GetTempPath()) ("APC-Session-" + [guid]::NewGuid().ToString("N") + ".exe")
-$sources = (Join-Path $root 'Audio.cs'), (Join-Path $PSScriptRoot 'SessionCheck.cs')
+$sources = (Join-Path $src 'Audio\Audio.cs'), (Join-Path $PSScriptRoot 'SessionCheck.cs')
 try {
     & $compiler /nologo /target:exe /platform:x64 /langversion:5 /codepage:65001 "/out:$exe" @sources
     if ($LASTEXITCODE -ne 0) { throw 'Failed to compile the audio session check.' }

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 280" width="1280" height="280" role="img" aria-labelledby="name description">
+  <title id="name">MIDI Desktop Deck</title>
+  <desc id="description">An illuminated grid of pads and faders beside the Deck logo. Windows 10 and 11. APC mini mk2.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2=".45">
+      <stop stop-color="#131619"/><stop offset=".54" stop-color="#181c1f"/><stop offset="1" stop-color="#222b32"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#7c6db1" stop-opacity=".5"/><stop offset="1" stop-color="#43405e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="surface" x2="0" y2="1">
+      <stop stop-color="#2b3036"/><stop offset="1" stop-color="#111416"/>
+    </linearGradient>
+    <linearGradient id="cap" x2="0" y2="1">
+      <stop stop-color="#f9faf9"/><stop offset=".5" stop-color="#bfc9cc"/><stop offset=".51" stop-color="#626e75"/><stop offset="1" stop-color="#9aa5aa"/>
+    </linearGradient>
+    <linearGradient id="key" x2=".3" y2="1">
+      <stop stop-color="#fff" stop-opacity=".24"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#10121b" stop-opacity=".18"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1280" height="280" rx="20"/></clipPath>
+    <pattern id="grid" width="49" height="42" patternUnits="userSpaceOnUse">
+      <rect x="1" y="2" width="44" height="37" rx="7" fill="#060809"/>
+      <rect x="2" y="1" width="42" height="34" rx="6" fill="#33393f" stroke="#484f53"/>
+      <rect x="3" y="2" width="40" height="32" rx="5" fill="url(#key)" opacity=".55"/>
+    </pattern>
+    <g id="pad">
+      <rect x="2" y="3" width="42" height="34" rx="6" opacity=".54"/>
+      <rect x="2" y="1" width="42" height="34" rx="6"/>
+      <rect x="2.5" y="1.5" width="41" height="33" rx="5.5" stroke="white" stroke-opacity=".20" fill="url(#key)"/>
+    </g>
+    <g id="rail" stroke-linecap="round">
+      <path d="M0 0v118" stroke="#090a0d" stroke-width="8"/>
+      <path d="M-13 0h4m-4 20h4m-4 20h4m-4 20h4m-4 20h4m-4 20h4" stroke="#5d6669" stroke-width="2"/>
+    </g>
+    <g id="fader">
+      <rect x="-18" y="-6" width="36" height="23" rx="4" fill="#07090b"/>
+      <rect x="-18" y="-10" width="36" height="19" rx="4" fill="url(#cap)"/>
+      <path d="M-15 -1h30" stroke="#343a40" stroke-width="2"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="280" fill="url(#background)"/>
+    <ellipse cx="1040" cy="168" rx="450" ry="328" fill="url(#glow)"/>
+    <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+      <g transform="translate(57 63) scale(2)">
+        <rect width="30" height="30" rx="8" fill="#c1f485"/>
+        <path stroke="#192112" stroke-linecap="round" stroke-width="2.2" d="M8 8v14m7-14v14m7-14v14M5 13h6m1 5h6m1-7h6"/>
+      </g>
+      <text x="135" y="115" fill="#f3f6f7" font-size="65" font-weight="700" letter-spacing="-2.5">MIDI Desktop Deck</text>
+      <text x="57" y="173" fill="#d2d7d9" font-size="27" letter-spacing="-.45">Mix audio and switch apps from your APC mini mk2.</text>
+      <text x="59" y="224" fill="#c1f485" font-size="16" font-weight="600" letter-spacing="2.6">WINDOWS 10 / 11<tspan dx="25" fill="#667278">·</tspan><tspan dx="25">64 PADS</tspan><tspan dx="25" fill="#667278">·</tspan><tspan dx="25">9 FADERS</tspan></text>
+    </g>
+    <g transform="translate(807 -145) rotate(-11 210 230)">
+      <rect x="-38" y="-35" width="504" height="565" rx="24" fill="#0b0c11" opacity=".4"/>
+      <rect x="-28" y="-40" width="491" height="563" rx="19" fill="url(#surface)" stroke="#4b525a" stroke-width="2"/>
+      <rect width="392" height="336" fill="url(#grid)"/>
+      <g fill="#bff488"><use xlink:href="#pad" x="0" y="84"/><use xlink:href="#pad" x="49" y="84"/><use xlink:href="#pad" x="98" y="84"/></g>
+      <g fill="#50ecbe"><use xlink:href="#pad" x="147" y="84"/><use xlink:href="#pad" x="196" y="84"/><use xlink:href="#pad" x="0" y="126"/><use xlink:href="#pad" x="49" y="126"/></g>
+      <g fill="#48c6ff"><use xlink:href="#pad" x="98" y="126"/><use xlink:href="#pad" x="147" y="126"/><use xlink:href="#pad" x="196" y="126"/><use xlink:href="#pad" x="196" y="168"/></g>
+      <g fill="#9587fb"><use xlink:href="#pad" x="245" y="126"/><use xlink:href="#pad" x="294" y="126"/><use xlink:href="#pad" x="245" y="168"/><use xlink:href="#pad" x="294" y="168"/><use xlink:href="#pad" x="343" y="168"/></g>
+      <g fill="#fc8883"><use xlink:href="#pad" x="49" y="210"/><use xlink:href="#pad" x="98" y="210"/></g>
+      <g fill="#ffb562"><use xlink:href="#pad" x="147" y="210"/><use xlink:href="#pad" x="147" y="252"/></g>
+      <g fill="#ff74aa"><use xlink:href="#pad" x="343" y="252"/></g>
+      <g fill="#8feab2" opacity=".68">
+        <use xlink:href="#pad" x="0" y="294"/>
+        <use xlink:href="#pad" x="49" y="294"/>
+        <use xlink:href="#pad" x="98" y="294"/>
+        <use xlink:href="#pad" x="147" y="294"/>
+        <use xlink:href="#pad" x="196" y="294"/>
+        <use xlink:href="#pad" x="245" y="294"/>
+        <use xlink:href="#pad" x="294" y="294"/>
+        <use xlink:href="#pad" x="343" y="294"/>
+      </g>
+      <g fill="#444a50" stroke="#111417" stroke-width="3">
+        <circle cx="417" cy="18" r="12"/>
+        <circle cx="417" cy="60" r="12"/>
+        <circle cx="417" cy="102" r="12"/>
+        <circle cx="417" cy="144" r="12"/>
+        <circle cx="417" cy="186" r="12"/>
+        <circle cx="417" cy="228" r="12" fill="#d6fa9b"/>
+        <circle cx="417" cy="270" r="12"/>
+        <circle cx="417" cy="312" r="12"/>
+      </g>
+      <path d="M2 342h428" stroke="#464d52"/>
+      <use xlink:href="#rail" x="23" y="362"/><use xlink:href="#fader" x="23" y="404"/>
+      <use xlink:href="#rail" x="72" y="362"/><use xlink:href="#fader" x="72" y="376"/>
+      <use xlink:href="#rail" x="121" y="362"/><use xlink:href="#fader" x="121" y="416"/>
+      <use xlink:href="#rail" x="170" y="362"/><use xlink:href="#fader" x="170" y="386"/>
+      <use xlink:href="#rail" x="219" y="362"/><use xlink:href="#fader" x="219" y="428"/>
+      <use xlink:href="#rail" x="268" y="362"/><use xlink:href="#fader" x="268" y="383"/>
+      <use xlink:href="#rail" x="317" y="362"/><use xlink:href="#fader" x="317" y="395"/>
+      <use xlink:href="#rail" x="366" y="362"/><use xlink:href="#fader" x="366" y="420"/>
+      <use xlink:href="#rail" x="415" y="362"/><use xlink:href="#fader" x="415" y="380"/>
+    </g>
+  </g>
+</svg>

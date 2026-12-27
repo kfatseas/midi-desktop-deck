@@ -27,4 +27,9 @@ jobs:
           path: |
             Deck.exe
             README.md
+            LICENSE
+            assets/header.svg
+            docs/guide.md
+            docs/development.md
+            docs/screenshots/*.png
           if-no-files-found: error
