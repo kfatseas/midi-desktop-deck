@@ -1,4 +1,6 @@
-# Deck for APC mini mk2
+# MIDI Desktop Deck
+
+[![Windows build](https://github.com/kfatseas/midi-desktop-deck/actions/workflows/windows.yml/badge.svg)](https://github.com/kfatseas/midi-desktop-deck/actions/workflows/windows.yml)
 
 Turn an Akai APC mini mk2 into a Windows audio mixer, app launcher and per-monitor window switcher. Map the nine faders to apps or playback devices. Use the 64 pads for shortcuts, mute controls and live screen rows. Colors follow each app across the controller and the editor.
 
@@ -6,7 +8,10 @@ Deck is an independent Windows desktop tool. It uses Windows MIDI and Core Audio
 
 ## Get started
 
-Use 64-bit Windows 10 or 11 with .NET Framework 4.8 and an APC mini mk2. If you have the Windows ZIP, extract it to a permanent folder and open **Deck.exe**. If you downloaded the source, run `.\build.ps1` in PowerShell from the project folder first. No additional packages or accounts are needed by Deck.
+Use 64-bit Windows 10 or 11 with .NET Framework 4.8 and an APC mini mk2. Deck runs locally without additional packages or an account.
+
+- **Windows build** — When signed in to GitHub, open the [Windows build history](https://github.com/kfatseas/midi-desktop-deck/actions/workflows/windows.yml?query=branch%3Amain), select a successful run on `main` and download **Deck-Windows-x64** under **Artifacts**. Extract the ZIP to a permanent folder and open **Deck.exe**.
+- **From source** — Download the [source ZIP](https://github.com/kfatseas/midi-desktop-deck/archive/refs/heads/main.zip), extract it and run `.\build.ps1` in PowerShell from the project folder. Open **Deck.exe**.
 
 **The window is for configuration and monitoring.** Click any on-screen pad or fader to edit its mapping. Only the APC triggers mapped actions, changes volume, toggles mute and pages through live screen rows.
 
