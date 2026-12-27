@@ -39,7 +39,25 @@ namespace AkaiControl
                 deck.Profile.PadLights[56] = new LedStyle { Brightness=75, Effect="pulse", Period=1400 };
                 deck.Select(false,56);
                 deck.Snapshot(folder,"lighting",true);
+                deck.OutputExample(folder);
             }
+        }
+
+        void OutputExample(string folder)
+        {
+            var pad=Profile.Pads[56];
+            var picker=new OutputPicker(56,pad,pad.Color,0);
+            picker.Show(Profile,live.Audio.Outputs,"speakers",OutputPicker.HoldMs);
+            System.Windows.Controls.TextBlock countdown;
+            var panel=OutputPanel(picker.Guide,OutputPicker.TimeoutMs/1000,out countdown);
+            panel.Measure(new Size(panel.Width,Double.PositiveInfinity));
+            panel.Arrange(new Rect(panel.DesiredSize));
+            panel.UpdateLayout();
+            const int scale=2;
+            var view=new RenderTargetBitmap((int)Math.Ceiling(panel.ActualWidth*scale),
+                (int)Math.Ceiling(panel.ActualHeight*scale),96*scale,96*scale,PixelFormats.Pbgra32);
+            view.Render(panel);
+            SaveExample(folder,"output",view);
         }
 
         void LoadExample()
@@ -116,6 +134,11 @@ namespace AkaiControl
             BitmapSource output=view;
             if (inspector)
                 output=new CroppedBitmap(view,new Int32Rect((w-350)*scale,65*scale,350*scale,(h-99)*scale));
+            SaveExample(folder,name,output);
+        }
+
+        static void SaveExample(string folder,string name,BitmapSource output)
+        {
             var png=new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(output));
             using (var stream=File.Create(Path.Combine(folder,name+".png"))) png.Save(stream);

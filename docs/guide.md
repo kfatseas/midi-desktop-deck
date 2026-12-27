@@ -1,103 +1,154 @@
 # Deck user guide
 
-[README](../README.md) · [Build and test](development.md) · [Studio demo](screenshots/overview.png)
+[README](../README.md) · [Build and test](development.md) · [Example profile](screenshots/overview.png)
 
 ## First use
 
-1. Use the APC mini mk2 in its normal Session / clip launch mode. A green dot by its name means both MIDI ports are open.
-2. Open **Sources** and drag an item onto a control. You can also click a source and then a destination. **Esc** cancels selection. **Ctrl+Z** undoes a mapping edit outside a text field.
-3. Click a pad or fader, or click **Select by MIDI** and move one physical control. Deck selects it for editing without running the action.
-4. Choose an action and target. Changes save automatically. **Browse** accepts a local application or a Windows shortcut pointing to one. You can change the label or the pad color.
-5. Move a physical fader to the percentage shown in Deck. **Soft takeover** waits for the physical position to meet the Windows volume. Watch the orange marker and the instruction along the bottom. The speaker icon shows the current mute state.
-6. Press the assigned pad on the APC to run its action. Clicking or double-clicking the same pad in Deck opens its settings.
+1. Connect the APC mini mk2 in Session mode and open `Deck.exe`. The green dot beside its name means both MIDI ports are open.
+2. Open **Sources**. Drag an app onto a pad and a playback device onto a fader. You can also click a source and then its destination.
+3. Press the physical pad to run the action. Move the fader through the volume shown in Deck. With **Soft takeover** enabled, the volume stays at its current level until the fader reaches it.
 
-## Background operation
+Click a control in the editor to change its assignment, label or lighting. **Select by MIDI** lets you select a control from the APC. Deck uses the next press or movement for selection and skips the assigned action.
 
-- **Close** the editor with **×**, **Alt+F4** or **Hide to tray**. The APC stays active. Click Deck in the Windows notification area, or open Deck.exe again, to show the same editor. The icon may be under the hidden icons arrow.
-- **Start with Windows** in the tray icon's right-click menu starts Deck quietly at sign-in for your Windows account. This is optional on new installations. If moving Deck.exe, turn this off before moving it and turn it on again from its new location.
-- **Pause** in the editor releases both MIDI ports and clears the lights for a DAW. Resume when the other app releases the controller. Deck retries automatically when a controller is unavailable.
-- **Exit Deck** in the tray menu shuts down Deck and releases the controller. This leaves your sign-in choice intact. To remove Deck, turn off startup, exit, then delete the executable. Your profile stays in your local app data until you remove it.
+Deck saves edits automatically. **Ctrl+F** opens search, **Esc** cancels a source selection and **Ctrl+Z** undoes a mapping edit when the cursor is outside a text field.
 
-The sign-in option registers the quoted path to Deck.exe with `--tray` in the current user's [Windows Run key](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys) as `APC Deck`. Signing in and then opening Deck manually uses a single instance. Deck runs during your Windows session and does not install a system service.
+## App playback device
+
+Use a pad assigned to **Launch or focus app**, **Launch shortcut** or **Focus open app**. App pads on [screen rows](#live-screen-rows) support the same gesture.
+
+1. Press the pad. Deck launches or focuses the app immediately.
+2. Keep holding for **five seconds**. Release when the pad blinks. A list of connected outputs appears on the app's display. The app keeps keyboard focus.
+3. Press the pad beside the required device. The current preference stays lit and the other choices blink. To cancel, press the original app pad again or wait 15 seconds.
+
+<img src="screenshots/output.png" width="434" alt="Example for Spotify on A1. H2 is the current output. H1 selects the headset, H3 the display and G8 the Windows default.">
+
+In this example, **H1** sends Spotify to the headset. **G8** clears Spotify's device preference so it follows the Windows default. The system default stays unchanged.
+
+### Pad positions during selection
+
+| Function | App pad on A–F | App pad on G | App pad on H |
+| --- | --- | --- | --- |
+| Connected outputs | H1–H8 | H1–H8 | G1–G8 |
+| Use Windows default | G8 | F8 | F8 |
+| Next page, if needed | G7 | F7 | F7 |
+
+A connected device assigned to faders 1–8 keeps its column. Deck fills free positions with the remaining devices in alphabetical order. Each page allows 15 seconds to choose. The list keeps its order until it closes. If a device disconnects, Deck rejects that selection.
+
+The menu temporarily replaces normal pad actions, including mute. Pressing a pad with no menu function cancels the selection. The original mappings and lighting return when the menu closes. The menu works with the editor hidden in the tray.
+
+### When the change takes effect
+
+Windows stores the playback preference for the app. It applies across the app's windows and usually across browser tabs. Switching Deck profiles leaves saved Windows preferences in place. Recording devices and the separate communications role are unaffected.
+
+- **Output saved** means Windows confirmed the preference. Some apps keep an existing stream on the old device. Restart playback or reopen the app. If the app has its own output selector, set it to the system default.
+- If Windows cannot identify an audio session yet, the menu indicates that the choice will apply when playback starts. Deck holds the choice until the app opens one. Keep the original window open and the device connected. Editing or switching profiles, selecting by MIDI, pausing, disconnecting the controller or exiting Deck clears a pending choice.
+- If Windows cannot provide per-app routing, Deck reports the error. The other controller functions remain available.
 
 ## Drag and drop
 
 | Source | Drop on a pad | Drop on a fader |
 | --- | --- | --- |
-| All apps | Launch or focus | Control the app when it has audio |
-| Open apps | Focus the open app. Shift-drop assigns mute instead. Audio-only apps default to mute. | Control all audio sessions for the app |
-| Outputs | Toggle device mute | Set device volume |
-| Screen | Use the whole row as an app switcher | Follow the front app's volume on that display |
+| **All apps** | Launch or focus the app | App volume |
+| **Open apps** | Focus the window. An app with audio only gets a mute pad. | App volume across its sessions |
+| **Outputs** | Mute the selected device or master | Device or master volume |
+| **Screens** | Assign the row to windows on that display | Follow the front app on that display |
 
-**Ctrl+F** opens search. All apps combines Windows Start Menu shortcuts, registered packaged apps and running windows. To assign a portable app, browse for a local executable or shortcut, or drop it directly from Explorer. If you drop a source on a used manual control, the new mapping replaces the old one. Undo restores the previous mapping.
+Hold **Shift** while dropping an app onto a pad to assign mute. **All apps** includes Start menu shortcuts, registered Windows apps and open windows. For a portable app, use **Browse** or drop its executable or shortcut from Explorer. Dropping a source onto an assigned manual control replaces its mapping.
 
 ## Live screen rows
 
-Drag a screen from **Sources** onto a pad row. Each live row represents apps on its assigned display only. The front app uses its selected brightness. Other open apps are dimmed, and unused pads are off. Deck ignores its own window. Minimized windows stay available. An app with windows on both screens has a separate pad on each. Multiple windows of the same app on one display share a slot.
+Drag a screen onto a pad row. The row lists apps on that display, including minimized windows. The front app uses the configured brightness. Other apps are dim and vacant pads are off. Deck excludes its own windows.
 
-Press an app pad on the APC to bring its window forward. Pads keep their positions as you switch focus. Vacated slots can be reused by new apps. If more than eight apps are open, press the scene button immediately to the right of that row to cycle pages. A newly frontmost app brings its page into view.
+Press a pad to bring the corresponding window forward. Pads retain their positions as focus changes. Multiple windows of the same app on one display share a slot. An app on two displays has a separate slot on each row.
 
-Click the row letter to choose another screen, set lighting and a fallback color, or **Restore manual pads**. Assigning a screen temporarily covers all eight manual pads underneath it. Their original bindings return when you unlink the screen. A disconnected screen leaves a dark row until it returns.
+For more than eight apps, press the scene button to the right of the row to change pages. When a different app comes to the front, Deck displays its page.
 
-Try dragging the left display onto an unused fader. Press pads on the APC row assigned to the left display to change which app that fader controls. If the front app has no audio session, the fader waits. Soft takeover resets on a change of target. The volume is per application across all screens.
+Click the row letter to change the display, lighting or fallback color. **Restore manual pads** uncovers the eight original assignments. A disconnected screen leaves its row dark until it returns.
+
+A screen assigned to a fader follows the front app on that display. For example, assign the left display to row C and fader 8. Pressing a pad on row C changes which app fader 8 controls. The fader waits for an audio session and resets soft takeover when its target changes. Volume applies to the app across all displays.
 
 ## Starter profile
 
-The first run uses the apps, shortcuts, monitors and playback devices Deck detects. You can change any of these assignments.
+Deck builds the first profile from the apps, shortcuts, monitors and playback devices it detects. Rows run from A at the top to H at the bottom. Columns run from 1 to 8, left to right.
 
 | Controls | Initial assignment |
 | --- | --- |
 | A1–A8 | Shortcuts for detected apps |
-| First available rows, usually B and C | Live switchers for up to two monitors, primary first |
-| Faders 1–8 | Playback devices, starting with the default, then available app controls in spare slots |
-| Fader 9 | Master volume, following the Windows default playback device |
+| First available rows, usually B and C | Up to two displays, primary first |
+| Faders 1–8 | Playback devices, starting with the default, then available apps |
+| Fader 9 | Master volume for the Windows default playback device |
 | H1–H8 | Mute for the corresponding assigned faders |
-| G8 | Mute for fader 9 |
+| G8 | Master mute |
 
-A dedicated output fader stays with that device when the Windows default changes. A headset and a jack can be controlled separately if Windows exposes them as separate playback devices. Change a control's custom label to distinguish similar devices.
+A dedicated output fader stays with that device when the Windows default changes. Headphones and a jack can have separate faders if Windows lists them as separate playback devices. Use custom labels to distinguish similar devices.
 
 ## Availability and lights
 
-Choose from **30 colors**. Screen rows, app audio pads, active app faders and the Sources lists share the app's shortcut color. Deck looks for the app's first visible **Launch or focus app** or **Launch shortcut** binding anywhere on the grid, scanning A through H and left to right. If none exists, it uses the first matching **Focus open app** binding. Apps with no matching shortcut use the screen row's fallback color. Changing an app's shortcut color updates all of these views. The original shortcut keeps its color when the app gains focus.
+| Indication | Meaning |
+| --- | --- |
+| Assigned pad color | The action is available. A launch shortcut can be ready while the app is closed. |
+| Green dot on an app tile | The app has keyboard focus. Its shortcut keeps its color. |
+| Red audio pad | The target is muted. A pad already assigned red dims instead. The editor shows a mute icon. |
+| Dark pad | The mapping is empty or unavailable, or a blink effect is in its off phase. The editor retains the label. |
 
-When a mapped app opens an audio session, its linked bottom-row pad lights in the app color. Direct app mute pads and faders that follow the front app use the same rule. Click the audio pad or fader and choose **Edit color** to go to its shortcut. If the shortcut is removed, the audio pad returns to its own saved color. Master and device mappings keep their own colors.
+Deck offers 30 colors. An app's shortcut supplies the color for its screen rows, active faders, mute pads and entries in **Sources**. When the app starts playing audio, its linked mute pad lights up in the same color. Choose **Edit color** on the audio control to open the corresponding shortcut.
+
+Deck scans visible shortcuts from A1 to H8, left to right on each row. It uses the first matching **Launch or focus app** or **Launch shortcut**. If neither exists, it uses the first **Focus open app** mapping. Without a matching shortcut, a screen row uses its fallback color and a manual audio pad uses its saved color. Device and master controls retain their own colors.
 
 ### Pad and row effects
 
-- For one pad, click it in Deck. You can also use **Select by MIDI**. Open **Mapping**, then choose the pad under **Lighting**.
-- For a whole row, click the letter to its left or choose the row in the **Lighting** selector. Changing a row's lighting replaces all eight individual overrides on that row. **Ctrl+Z** restores the previous settings.
-- Choose a peak brightness of 25, 50, 65, 75, 90 or 100 percent. **Steady** keeps a fixed level. **Blink** alternates between that level and off. **Pulse** rises and falls between 10 percent and the chosen peak. Choose Slow, Normal or Fast for a cycle of 2.4, 1.4 or 0.75 seconds. No external clock is needed.
-- **Use row settings** removes an individual override. **Reset overrides** clears all eight overrides for a row without changing its defaults.
-- A pad's brightness and effect apply to its physical position even as apps move on and off a live row. Its color follows the app. Row effects keep the app colors intact. An inactive mapping stays dark regardless of its effect.
-- Existing profiles start with steady lighting. At 100 percent, the front app on a live screen row is fully lit and other apps use 25 percent. The editor previews effects and keeps labels available while a light blinks off.
+Select a pad or row letter, then open **Mapping** and choose the scope under **Lighting**. Row edits replace all eight individual overrides. **Ctrl+Z** restores the previous settings.
 
-| Indication | Meaning |
+| Setting | Values |
 | --- | --- |
-| Chosen pad color | Action is available. A launch shortcut can be ready even when the app is closed. |
-| Green dot in Deck | A focus-capable shortcut points at the foreground window. Its LED keeps its original color. |
-| Red mute indicator | Muted audio pads turn red. If the app or pad already uses red, it dims on mute. The speaker icon shows the mute state in Deck. |
-| Dark | Unassigned, disconnected, missing window, missing shortcut, no audio session or the off phase of an effect. Inactive mappings keep their labels on screen. |
+| Peak brightness | 25, 50, 65, 75, 90 or 100% |
+| Steady | Fixed brightness |
+| Blink | Alternates between the selected peak and off |
+| Pulse | Varies between 10% and the selected peak |
+| Cycle duration | Slow 2.4 s, Normal 1.4 s, Fast 0.75 s |
 
-App volume follows Windows audio sessions by executable name across playback outputs. Start playback in the app to create a session. Background sessions can remain available after closing a window. With multiple sessions, Deck displays the highest level, writes to all of them and shows muted when all are muted. Browser tabs usually share the same app control.
+**Use row settings** removes one pad override. **Reset overrides** removes all eight overrides while keeping the row defaults. Brightness and effects stay with the physical pad as apps move between slots. Color follows the app. Unavailable controls remain dark.
 
-**Focus open app** requires a visible or minimized window on the current desktop. **Launch or focus app** starts a local executable or shortcut when no matching window is available. **Launch shortcut** launches on every press. Some packaged apps and launchers can have a different process name. Pick their running window for focus, or their Start Menu shortcut for launch. Standalone app pads prefer the active matching window, then a visible window, then a minimized one. A screen row always targets the window on its assigned display. If a switch fails, Deck shows the pad, the app and the error. A failed switch never starts a duplicate instance.
+## App volume and window focus
 
-When Windows declines a background switch from the APC, Deck retries using a single release of an [unassigned virtual key](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes) (0xE8). This sends no text or Alt shortcut and changes no Windows settings. Deck checks that the requested window has actually come forward and is no longer minimized before reporting success. [Windows can still decline a foreground request](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow).
+Deck groups audio sessions by executable name across playback devices. The editor shows the highest session volume. A fader adjusts all matching sessions. The mute indicator appears when all matching sessions are muted. A background session can remain active after its window closes.
+
+| Action | Behavior |
+| --- | --- |
+| **Launch or focus app** | Focuses a matching window or launches the target if no window is available |
+| **Focus open app** | Requires a visible or minimized window on the current desktop |
+| **Launch shortcut** | Launches the shortcut on every press |
+
+A standalone pad prefers the active matching window, then a visible window, then a minimized one. A screen row limits the search to its display. If a launcher uses a different process name, assign its running window for focus and its Start menu shortcut for launch.
+
+Deck checks whether the requested window came forward. If Windows blocks the first attempt, Deck retries with one release of an [unassigned virtual key](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes) (`0xE8`). [Windows may still decline the request](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow). A failed focus attempt displays an error and leaves the existing instance running.
+
+## Background operation
+
+| Action | Result |
+| --- | --- |
+| Close the editor with **×**, **Alt+F4** or **Hide to tray** | Deck stays active in the notification area. Click its icon or run `Deck.exe` again to reopen the editor. |
+| **Start with Windows** in the tray menu | Starts Deck in the tray at sign-in for the current Windows account. Turn it off before moving the executable and enable it again from the new location. |
+| **Pause** in the editor | Releases both MIDI ports and clears the lights. Resume after the other application releases the APC. |
+| **Exit Deck** in the tray menu | Stops Deck and releases the controller. The startup setting stays in place. |
+
+Startup registers the quoted path to `Deck.exe` with `--tray` as `APC Deck` in the current user's [Windows Run key](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys). Deck runs as a single instance in the signed-in session. To remove it, turn off startup, choose **Exit Deck** and delete the executable.
 
 ## Profiles and files
 
-Use the **…** button next to the profile picker to rename, copy, create or delete profiles. A new copy or empty profile needs a unique name. Deck restores the last selected profile on startup. A disconnected target retains its assignment and reactivates when its ID returns. A device reinstalled by Windows may need to be selected again.
+Use **…** beside the profile selector to create, copy, rename or delete profiles. Each profile needs a unique name. Deck restores the last selected profile at startup. Disconnected devices retain their assignments. Reinstalling a device can change its identifier and require reassignment.
 
-The mappings are stored at `%LOCALAPPDATA%\APC Deck\profiles.json` with the previous save at `profiles.json.bak`. They contain app paths and endpoint identifiers. Volume levels remain under Windows control. Deck leaves levels alone at startup. Keep your profiles and preview images private when sharing a build.
+Deck stores mappings in `%LOCALAPPDATA%\APC Deck\profiles.json` and the previous save in `profiles.json.bak`. Both files contain local app paths and device identifiers. Keep them private when sharing a build. Removing the executable leaves these files in place. Windows retains volume levels and saved app outputs.
 
 ## Troubleshooting
 
-| Symptom | What to check |
+| Symptom | Check |
 | --- | --- |
-| The controller is dark | Open Deck and check the connection dot. Resume if paused. Use Session mode and close any other app using the APC ports. Deck retries automatically. |
-| An app fader is inactive | Start playback in the app. A window can be open before it has an audio session. |
-| Moving a fader has no effect | With soft takeover enabled, move through the displayed level first. Changing the front app can reset pickup. |
-| A row shows the wrong monitor | Click its letter and choose the intended display. Select **Restore manual pads** to uncover the saved bindings underneath. |
-| A pad press selects a mapping | **Select by MIDI** consumes the next input for editing. Cancel selection or press the pad again. |
-| A window stays behind another app | Check the message at the bottom of Deck. Dismiss any active menu and retry. A screen row can only target a window on its assigned monitor. |
-| Deck is missing after sign-in | Look in the hidden tray icons. Open Deck.exe and verify **Start with Windows** in the tray menu, especially after moving the executable. |
+| The controller is dark | Check the connection indicator, resume Deck and use Session mode. Close other apps using the MIDI ports. Deck retries automatically. |
+| A fader is inactive | Start playback. With soft takeover enabled, move through the displayed volume. |
+| Holding a pad opens no menu | Use a launch or focus pad. Confirm both MIDI ports are open and the app launched or came forward. Mute pads have no output menu. |
+| Audio stays on the previous device | Check the app's own output setting and [when the change takes effect](#when-the-change-takes-effect). |
+| A row shows the wrong display | Click its letter and select the intended screen. |
+| A pad press selects a mapping | **Select by MIDI** consumes the next input. Cancel selection or press the pad again. |
+| A window stays behind another app | Check the status message, dismiss active menus and retry. A screen row can only focus windows on its assigned display. |
+| Deck is missing after sign-in | Check hidden tray icons. Open `Deck.exe` and verify **Start with Windows**, especially after moving the executable. |
