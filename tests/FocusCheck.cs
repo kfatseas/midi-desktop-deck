@@ -98,7 +98,7 @@ namespace AkaiControl
             var timer=Stopwatch.StartNew();
             using (var midi=new ApcMidi())
             {
-                midi.Pad+=n=>type.GetMethod("Pad",Private).Invoke(engine,new object[]{n});
+                midi.Pad+=n=>type.GetMethod("Pad",Private).Invoke(engine,new object[]{n,0L});
                 midi.Dispatch(0x7F0090 | (note<<8));
                 midi.Dispatch(0x7F0080 | (note<<8));
             }

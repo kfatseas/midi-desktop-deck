@@ -109,8 +109,18 @@ namespace AkaiControl
                 if (app.ProcessId>0) app.PackagePath="appx:"+Catalog.PackageId(app.ProcessId);
         }
 
+        // The editor groups windows by executable. A pending output choice
+        // tracks a specific window even when a sibling moves to the front.
+        List<AppInfo> allWindows=new List<AppInfo>();
+        internal bool HasWindow(AppInfo app)
+        {
+            return allWindows.Any(w=>w.Handle==app.Handle && w.ProcessId==app.ProcessId &&
+                Profile.Same(w.Path,app.Path));
+        }
+
         public void UpdateWindows(List<DisplayInfo> displays,List<AppInfo> windows)
         {
+            allWindows=windows;
             IdentifyPackages(windows);
             Screens=displays.Select(d=>ScreenState.Scan(d,windows,Screen(d.Id))).ToList();
             Windows=windows.GroupBy(a=>a.Id,StringComparer.OrdinalIgnoreCase).Select(g=>g.First())

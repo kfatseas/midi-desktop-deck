@@ -11,7 +11,9 @@ namespace AkaiControl
     {
         public event Action<int, int> Fader;
         public event Action<int> Pad;
+        public event Action<int> PadReleased;
         public event Action<int> Scene;
+        public int InputGeneration { get; private set; }
         public bool InputConnected { get { return input != IntPtr.Zero && !lostInput; } }
         public bool OutputConnected { get { return output != IntPtr.Zero; } }
         public string Status { get; private set; }
@@ -87,9 +89,12 @@ namespace AkaiControl
             if (!InputConnected)
             {
                 IntPtr handle;
-                uint error = midiInOpen(out handle, id, callback, IntPtr.Zero, 0x30000); // CALLBACK_FUNCTION
+                int generation = unchecked(InputGeneration + 1);
+                uint error = midiInOpen(out handle, id, callback, new IntPtr(generation), 0x30000); // CALLBACK_FUNCTION
                 if (error == 0)
                 {
+                    // Publish the connection identity before midiInStart can deliver notes.
+                    InputGeneration = generation;
                     inputId = id;
                     device = name;
                     lostInput = false;
@@ -140,7 +145,8 @@ namespace AkaiControl
 
         void OnMidi(IntPtr handle, uint message, IntPtr instance, UIntPtr data, UIntPtr time)
         {
-            if (handle != input) return;
+            // A reconnected device may reuse the previous WinMM handle.
+            if (handle != input || instance != new IntPtr(InputGeneration)) return;
             if (message == 0x3C2) lostInput = true; // MIM_CLOSE
             if (message != 0x3C3 && message != 0x3CC) return; // MIM_DATA, MIM_MOREDATA
             try { Dispatch(unchecked((int)data.ToUInt64())); }
@@ -165,10 +171,12 @@ namespace AkaiControl
                 var handler = Scene;
                 if (handler != null) handler(key - 0x70); // Top to bottom.
             }
-            // Ignore Note Off, zero-velocity releases and Drum Mode (channel 10).
-            if ((status & 0xF0) == 0x90 && status != 0x99 && key < 64 && value > 0)
+            // Note Off (any velocity) and zero-velocity Note On both release
+            // a pad. Exclude Drum Mode (channel 10) on both transitions.
+            int type = status & 0xF0;
+            if ((type == 0x90 || type == 0x80) && (status & 15) != 9 && key < 64)
             {
-                var handler = Pad;
+                var handler = type == 0x90 && value > 0 ? Pad : PadReleased;
                 if (handler != null) handler(key);
             }
         }

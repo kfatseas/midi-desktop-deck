@@ -9,7 +9,7 @@ namespace AkaiControl
 {
     // One writer owns both WinMM ports and all Core Audio pointers. Commands from
     // WinMM and WPF are serialized here, and published snapshots are immutable.
-    internal sealed class Engine : IDisposable
+    internal sealed partial class Engine : IDisposable
     {
         readonly Thread worker;
         readonly ConcurrentQueue<Action> jobs = new ConcurrentQueue<Action>();
@@ -72,6 +72,7 @@ namespace AkaiControl
             var copy = source.Copy();
             Post(delegate
             {
+                ClearRouting();
                 if (reset) ResetPickups();
                 profile = copy;
                 Observe();
@@ -100,6 +101,7 @@ namespace AkaiControl
         {
             Post(delegate
             {
+                ClearRouting();
                 paused = value;
                 learn = false;
                 ResetPickups();
@@ -111,7 +113,7 @@ namespace AkaiControl
         }
         public void Learn(bool value)
         {
-            Post(delegate { learn = value && midi != null && midi.InputConnected; dirty = true; });
+            Post(delegate { ClearRouting(); learn = value && midi != null && midi.InputConnected; dirty = true; });
         }
         void Say(string text)
         {
@@ -132,10 +134,20 @@ namespace AkaiControl
                 var port = midi = new ApcMidi();
                 port.Fader += (i,v) => Post(delegate { if (port == midi) Fader(i,v); });
                 port.Scene += row => Post(delegate { if (port == midi && !learn) Page(row); });
-                port.Pad += n => Post(delegate { if (port == midi) Pad(n); });
+                port.Pad += n => {
+                    int generation=port.InputGeneration;
+                    long pressed=time.ElapsedMilliseconds;
+                    Post(delegate { if (port==midi && port.InputConnected && port.InputGeneration==generation) Pad(n,pressed); });
+                };
+                port.PadReleased += n => {
+                    int generation=port.InputGeneration;
+                    long released=time.ElapsedMilliseconds;
+                    Post(delegate { if (port==midi && port.InputGeneration==generation) EndHold(n,released); });
+                };
             }
             midi.Poll();
             if (!midi.InputConnected) { ResetPickups(); learn = false; }
+            if ((picker!=null || pendingOutputs.Count!=0) && !ControllerReady()) ClearRouting();
             dirty = true;
         }
         bool Select(bool fader, int index)
@@ -205,6 +217,11 @@ namespace AkaiControl
         }
         void Page(int row)
         {
+            if (picker!=null)
+            {
+                if (picker.Open) { FinishRouting("Output selection cancelled."); return; }
+                picker=null;
+            }
             if (profile==null || profile.Rows[row].Empty) return;
             var screen=live.Screen(profile.Rows[row].Id);
             if (screen==null || screen.Pages<2) return;
@@ -212,14 +229,15 @@ namespace AkaiControl
             live.Screens=live.Screens.Select(s=>s==screen ? next : s).ToList();
             Say(screen.Display.Name+"   ·   Page "+(next.Page+1)+" of "+next.Pages);
         }
-        void Pad(int note)
+        void Pad(int note,long pressed)
         {
-            if (profile == null || paused || Select(false,note)) return;
+            if (profile == null || paused || Select(false,note) || RoutePad(note)) return;
             if (!profile.Row(note).Empty)
             {
                 var app=live.Slot(profile,note);
                 if (app==null) return;
                 bool focused=apps.FocusWindow(app);
+                if (focused) StartHold(note,Binding.App("focus",app,37),app,pressed);
                 Say(PadName(note)+"   ·   "+app.Name+"   ·   "+(focused ? live.Screen(app.DisplayId).Display.Name : apps.Error));
                 nextWindows=0;
                 return;
@@ -242,12 +260,15 @@ namespace AkaiControl
                 {
                     // Use the exact same validated window path as screen rows.
                     // A blocked switch must never launch a duplicate instance.
-                    Say(prefix+(apps.FocusWindow(existing) ? "Focused" : apps.Error));
+                    bool focused=apps.FocusWindow(existing);
+                    if (focused) StartHold(note,b,existing,pressed);
+                    Say(prefix+(focused ? "Focused" : apps.Error));
                     return;
                 }
                 if (b.Kind=="focus") { Say(prefix+"No open window on this desktop."); return; }
                 string error="";
                 bool opened=packaged ? Catalog.Launch(b.Path,out error) : apps.Launch(b.Path);
+                if (opened) StartHold(note,b,null,pressed);
                 Say(prefix+(opened ? "Opened" : String.IsNullOrEmpty(error) ? apps.Error : error));
             }
             else
@@ -269,6 +290,14 @@ namespace AkaiControl
             motion=false;
             if (midi==null || profile==null || !midi.OutputConnected) return;
             long time=LedStyle.Now;
+            if (picker!=null && picker.Open)
+            {
+                picker.Guide.Lights(colors,levels,time);
+                midi.SetLevels(colors,levels);
+                motion=true;
+                nextFrame=this.time.ElapsedMilliseconds+40;
+                return;
+            }
             for (int i=0;i<64;i++)
             {
                 if (update!=null)
@@ -290,7 +319,9 @@ namespace AkaiControl
             {
                 Windows = live.Windows, Screens=live.Screens, Audio = live.Audio, Shortcuts = shortcuts, Launchable = launchable,
                 Input = midi != null && midi.InputConnected, Output = midi != null && midi.OutputConnected,
-                Device = midi == null ? "Paused" : midi.Status, Paused = paused, Learn = learn, Message = message
+                Device = midi == null ? "Paused" : midi.Status, Paused = paused, Learn = learn, Message = message,
+                OutputGuide = picker!=null && picker.Open ? picker.Guide : receipt,
+                OutputSeconds = picker!=null && picker.Open ? (int)Math.Max(0,(picker.Deadline-time.ElapsedMilliseconds+999)/1000) : 0
             };
             for (int i=0; i<9; ++i)
             {
@@ -340,6 +371,7 @@ namespace AkaiControl
                             if (now >= nextScan) nextScan = now+750;
                             live.Audio = mixer.Scan();
                             Observe();
+                            CheckPendingOutputs();
                             rescan = false;
                             dirty = true;
                         }
@@ -356,6 +388,7 @@ namespace AkaiControl
                             launchable = new HashSet<string>(paths.Where(p => Catalog.IsPackaged(p) ? Catalog.Exists(p) : WindowsApps.IdFor(p)!=""),StringComparer.OrdinalIgnoreCase);
                             dirty = true;
                         }
+                        RoutingTick(time.ElapsedMilliseconds);
                         if (now >= messageEnd && message != "") { message = ""; dirty = true; }
                         if (dirty && now >= nextPublish) { nextPublish = now+35; Publish(); }
                         else if (motion && now>=nextFrame && !dirty)
@@ -372,6 +405,7 @@ namespace AkaiControl
                     }
                     catch (Exception e)
                     {
+                        ClearRouting();
                         ResetPickups();
                         live.Audio = new AudioSnapshot { Error = e.Message };
                         Say(e.Message);
@@ -384,6 +418,7 @@ namespace AkaiControl
             finally
             {
                 if (midi != null) midi.Dispose();
+                routes.Dispose();
                 mixer.Dispose();
             }
         }

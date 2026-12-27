@@ -366,7 +366,7 @@ namespace AkaiControl
                 (source>=0 ? "Color follows "+Engine.PadName(source)+". " : "")+"Apps without a matching shortcut use the fallback color." +
                 (screen!=null && screen.Pages>1 ? "\n\nUse the scene button to the right of this row to turn the page." : "");
             Show("InfoPanel",b.Empty || screen==null || screen.Pages>1);
-            Text("Selected").ToolTip=Text("Hint").Text;
+            Text("Selected").ToolTip=Text("Hint").Text+(b.Empty ? "" : "\nHold an app pad for 5 seconds to select its audio output.");
             Show("Clear",!b.Empty);
         }
         void UpdateInspector()
@@ -444,6 +444,7 @@ namespace AkaiControl
                 hint = draft=="focus" ? "Only active while a window is open. A green dot in Deck shows focus." :
                     draft=="launch" ? "Launches the shortcut on each press. The pad goes dark if the target is missing." :
                     "Focuses an open window or launches the app. A green dot in Deck shows focus.";
+                if (available) hint+="\nHold the pad for 5 seconds to select the app's audio output.";
                 if (!available && draft!="focus") hint="The selected app is unavailable. Browse to its new location.";
             }
             Text("Details").Text=detail; Text("Details").ToolTip=detail;

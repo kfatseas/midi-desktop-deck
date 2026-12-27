@@ -14,10 +14,18 @@ namespace AkaiControl
         public bool Muted;
     }
 
+    internal sealed class PlaybackSession
+    {
+        public string Id, Path, OutputId;
+        public int ProcessId;
+        public bool Active;
+    }
+
     internal sealed class AudioSnapshot
     {
         public List<AudioTarget> Outputs = new List<AudioTarget>();
         public List<AudioTarget> Apps = new List<AudioTarget>();
+        public List<PlaybackSession> Sessions = new List<PlaybackSession>();
         public string DefaultId = "", Error = "";
     }
 
@@ -142,6 +150,8 @@ namespace AkaiControl
             {
                 Guid iid = typeof(IAudioSessionManager2).GUID;
                 device.Activate(ref iid, 23, IntPtr.Zero, out manager);
+                string outputId;
+                device.GetId(out outputId);
                 ((IAudioSessionManager2)manager).GetSessionEnumerator(out sessions);
                 int count;
                 sessions.GetCount(out count);
@@ -151,7 +161,7 @@ namespace AkaiControl
                     try
                     {
                         sessions.GetSession(i, out session);
-                        if (AddSession(session, snapshot)) session = null; // Owned by apps.
+                        if (AddSession(session, snapshot, outputId)) session = null; // Owned by apps.
                     }
                     catch (COMException) { } // Sessions may close during enumeration.
                     catch (InvalidCastException) { } // No simple volume control.
@@ -165,7 +175,7 @@ namespace AkaiControl
             }
         }
 
-        private bool AddSession(object session, AudioSnapshot snapshot)
+        private bool AddSession(object session, AudioSnapshot snapshot, string outputId)
         {
             var control = (IAudioSessionControl2)session;
             int state, pid;
@@ -198,11 +208,14 @@ namespace AkaiControl
                 target.Volume = Math.Max(target.Volume, level);
                 target.Muted &= muted;
             }
+            snapshot.Sessions.Add(new PlaybackSession {
+                Id=id, Path=path, OutputId=outputId, ProcessId=pid, Active=state==1
+            });
             controls.Add(volume);
             return true;
         }
 
-        private static string ProcessPath(int pid)
+        internal static string ProcessPath(int pid)
         {
             IntPtr process = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
             if (process == IntPtr.Zero) return "";

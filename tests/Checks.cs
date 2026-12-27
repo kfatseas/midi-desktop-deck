@@ -57,7 +57,7 @@ namespace AkaiControl
         {
             using (var midi = new ApcMidi())
             {
-                int pads = 0, faders = 0, scenes = 0;
+                int pads = 0, releases = 0, faders = 0, scenes = 0;
                 midi.Scene += index => {
                     Expect(index == scenes, "Unexpected scene index " + index);
                     ++scenes;
@@ -66,6 +66,10 @@ namespace AkaiControl
                     Expect(note == pads, "Unexpected grid note " + note);
                     ++pads;
                 };
+                midi.PadReleased += note => {
+                    Expect(note == releases / 3, "Unexpected released note " + note);
+                    ++releases;
+                };
                 midi.Fader += (index, value) => {
                     Expect(index == faders / 128 && value == faders % 128, "Unexpected fader or value");
                     ++faders;
@@ -73,9 +77,12 @@ namespace AkaiControl
                 for (int i = 0; i < 64; ++i)
                 {
                     midi.Dispatch(0x7F0090 | i << 8);
-                    midi.Dispatch(0x7F0080 | i << 8); // Note Off
-                    midi.Dispatch(0x90 | i << 8);     // zero velocity
+                    midi.Dispatch(0x7F0080 | i << 8); // Note Off, nonzero release velocity
+                    midi.Dispatch(0x8F | i << 8);     // Note Off, zero velocity on channel 16
+                    midi.Dispatch(0x90 | i << 8);     // Note On, zero velocity
                     midi.Dispatch(0x7F0099 | i << 8); // Drum Mode
+                    midi.Dispatch(0x7F0089 | i << 8);
+                    midi.Dispatch(0x99 | i << 8);
                 }
                 midi.Dispatch(0x7F4090);
                 midi.Dispatch(0x7F6490);
@@ -95,7 +102,7 @@ namespace AkaiControl
                         midi.Dispatch(0xB0 | cc << 8 | value << 16);
                 midi.Dispatch(0x7F2FB0);
                 midi.Dispatch(0x7F39B0);
-                Expect(pads == 64 && faders == 1152, "Wrong MIDI event count");
+                Expect(pads == 64 && releases == 192 && faders == 1152, "Wrong MIDI event count");
                 Expect(ApcMidi.LedMessage(0, 5) == 0x050096 && ApcMidi.LedMessage(63, 0) == 0x003F96,
                     "Wrong pad, brightness or color");
                 Expect(ApcMidi.LedMessage(0, 5, true) == 0x050091 && ApcMidi.LedMessage(0, 5, false) == 0x050096,
@@ -133,6 +140,122 @@ namespace AkaiControl
             Expect(live.Light(p,slot) == p.Pads[slot].Color, "Unmuted color");
             p.Faders[slot] = new Binding();
             Expect(live.Light(p,slot) == 0, "Cleared linked fader");
+        }
+
+        static void OutputHold()
+        {
+            const long pressed = 5000000000L;
+            var shortcut = new Binding { Kind = "launch", Id = "Player", Name = "Player" };
+            var tap = new OutputPicker(56,shortcut,45,pressed);
+            Expect(!tap.Open && tap.Due == pressed + 5000, "Five-second hold uses the press timestamp");
+            Expect(!tap.Release(57,pressed + 100) && !tap.Released, "Another pad release must not cancel the hold");
+            Expect(tap.Release(56,pressed + 4999) && tap.Released, "Letting go before five seconds cancels the hold");
+            var delayed = new OutputPicker(56,shortcut,45,pressed);
+            delayed.Show(new Profile(),new List<AudioTarget> { new AudioTarget { Id = "usb" } },"",delayed.Due+100);
+            Expect(delayed.Release(56,delayed.Due-1), "A queued early release still cancels after a slow scan");
+            var held = new OutputPicker(56,shortcut,45,pressed);
+            shortcut.Id = "Other";
+            Expect(held.Target.Id == "Player" && held.Target.Kind == "open" && shortcut.Kind == "launch",
+                "Capture the original app without modifying the mapped shortcut");
+            Expect(!held.Release(56,pressed + 5000) && held.Released, "A release at the threshold qualifies");
+            held.Show(new Profile(),new List<AudioTarget> { new AudioTarget { Id = "usb" } },"",held.Due);
+            Expect(held.Open && held.Deadline == held.Due + 15000 && !held.Release(56,held.Due + 100),
+                "Releasing after the menu opens leaves fifteen seconds to choose");
+        }
+
+        static void OutputSlots()
+        {
+            var p = new Profile();
+            var devices = Enumerable.Range(0,10).Select(i => new AudioTarget { Id = "d" + i, Name = "Device " + i }).ToList();
+            p.Faders[7] = Binding.Audio("output",devices[1]);
+            p.Faders[4] = Binding.Audio("output",devices[2]);
+            p.Faders[6] = Binding.Audio("output",devices[2]); // duplicate assignment
+            var shortcut = new Binding { Kind = "focus", Name = "Player", Id = "player" };
+            var picker = new OutputPicker(56,shortcut,45,0);
+            picker.Show(p,devices.Take(3).ToList(),"",5000);
+            var first = picker.Guide;
+            Expect(first.Pages == 1 && first.Options.Length == 4 &&
+                   first.Options.Single(o => o.Id == "d0").Key == "H1" &&
+                   first.Options.Single(o => o.Id == "d1").Key == "H8" &&
+                   first.Options.Single(o => o.Id == "d2").Key == "H5", "Keep fader columns and list each output once");
+            var current = first.Options.Single(o => o.Current);
+            Expect(!first.Waiting && current.Id == "" && current.Key == "G8", "Windows default is a separate choice");
+            picker.Show(p,devices,null,6000);
+            Expect(picker.Guide.Waiting && !picker.Guide.Options.Any(o => o.Current),
+                "Waiting for audio should not mark Windows default as the current route");
+
+            // A source on H moves device choices to G. Either G or H moves
+            // both auxiliary buttons to F, including when G7 or G8 is held.
+            for (int source = 0; source < 64; ++source)
+            {
+                var menu = new OutputPicker(source,shortcut,45,0);
+                menu.Show(p,devices,"D1",5000);
+                var guide = menu.Guide;
+                int controls = source < 16 ? 16 : 8;
+                Expect(guide.Source == source && guide.Pages == 2 && guide.Page == 0 &&
+                       guide.NextNote == controls + 6 && guide.Options.Single(o => o.Id == "").Note == controls + 7 &&
+                       guide.Options.Single(o => o.Current).Note == (source < 8 ? 15 : 7),
+                    "Misplaced device, default or next-page pad for " + Engine.PadName(source));
+                Expect(guide.Options.Select(o => o.Note).Concat(new[] { source, guide.NextNote }).Distinct().Count() == 11,
+                    "Source, output, paging and default pads must not overlap");
+            }
+        }
+
+        static void OutputPagesAndLights()
+        {
+            var devices = Enumerable.Range(0,10).Select(i => new AudioTarget { Id = "d" + i }).ToList();
+            var picker = new OutputPicker(56,new Binding { Kind = "open", Id = "player" },45,0);
+            picker.Show(new Profile(),devices,"D1",5000);
+            var first = picker.Guide;
+            var colors = Enumerable.Repeat(53,64).ToArray();
+            var levels = Enumerable.Repeat(100,64).ToArray();
+            first.Lights(colors,levels,0);
+            Expect(colors[56] == 45 && levels[56] == 100 && levels[1] == 100 && levels[0] == 90 &&
+                   colors[14] == 109 && levels[14] == 100 && colors[15] == 3 && colors[55] == 0 && levels[55] == 0,
+                "Menu replaces normal LEDs and marks the source, current output, page and default buttons");
+            first.Lights(colors,levels,380);
+            Expect(levels[56] == 0 && levels[1] == 100 && levels[0] == 25 && levels[15] == 25 && levels[14] == 100,
+                "Source blinks, alternatives dim, current and next-page buttons stay bright");
+            devices.Clear();
+            picker.Next(10000);
+            var last = picker.Guide;
+            Expect(first.Page == 0 && last.Page == 1 && last.Options.Length == 3 && picker.Deadline == 25000 &&
+                   last.Options.Single(o => o.Note == 0).Id == "d8" && last.Options.Single(o => o.Note == 1).Id == "d9" &&
+                   last.Options.Single(o => o.Id == "").Note == 15, "Page keeps captured device order and renews timeout");
+            last.Lights(colors,levels,760);
+            Expect(levels[56] == 100 && levels[1] == 90 && Enumerable.Range(2,6).All(i => levels[i] == 0 && colors[i] == 0),
+                "Partial page clears stale choices and the previous current-output indicator");
+            picker.Next(11000);
+            Expect(picker.Guide.Page == 0 && picker.Guide.Options.Single(o => o.Current).Id == "d1", "Wrap to first page");
+        }
+
+        static void OutputSessions()
+        {
+            const string image = @"C:\Apps\Player.exe";
+            var target = new Binding { Kind = "open", Id = "player", Path = @"C:\Menu\Player.lnk" };
+            var window = new AppInfo { Id = "Player", ProcessId = 12, Path = image };
+            var audio = new AudioSnapshot();
+            Expect(OutputPicker.Resolve(target,window,audio) == null, "A visible window without audio is not a session");
+            var host = new PlaybackSession { Id = "player", ProcessId = 12, Path = image };
+            var child = new PlaybackSession { Id = "PLAYER", ProcessId = 31, Path = @"c:\apps\player.exe", Active = true };
+            var other = new PlaybackSession { Id = "Player", ProcessId = 19, Path = @"D:\Other\Player.exe", Active = true };
+            audio.Sessions.Add(other);
+            Expect(OutputPicker.Resolve(target,window,audio) == null, "Reject an unrelated executable with the same name");
+            audio.Sessions.AddRange(new[] { host,child });
+            Expect(OutputPicker.Resolve(target,window,audio) == child, "Prefer active child audio at the window's image path");
+            Expect(OutputPicker.Resolve(target,null,audio) == null, "Ambiguous executable paths require a matching window or path");
+            target.Path = image;
+            Expect(OutputPicker.Resolve(target,null,audio) == child, "An exact executable path disambiguates background audio");
+            host.Active = true;
+            Expect(OutputPicker.Resolve(target,window,audio) == host, "Prefer the window's own PID when both sessions are active");
+
+            var live = new Live();
+            var front = new AppInfo { Handle=new IntPtr(1), Id="Player", Path=image };
+            var back = new AppInfo { Handle=new IntPtr(2), Id="Player", Path=image };
+            live.UpdateWindows(new List<DisplayInfo>(),new List<AppInfo> { front,back });
+            Expect(live.Windows.Count==1 && live.HasWindow(back), "Pending output survives a sibling window gaining focus");
+            live.UpdateWindows(new List<DisplayInfo>(),new List<AppInfo> { front });
+            Expect(!live.HasWindow(back), "A closed window must lose its pending output");
         }
 
         static void Apps()
@@ -567,7 +690,8 @@ namespace AkaiControl
         {
             try
             {
-                foreach (Action test in new Action[] { ConfigurationOnly, SignInCommand, Midi, Outputs, Apps, ShortcutWindows, AudioPadColors, DynamicColors, LightingStyles, LightLevels,
+                foreach (Action test in new Action[] { ConfigurationOnly, SignInCommand, Midi, Outputs, OutputHold, OutputSlots, OutputPagesAndLights, OutputSessions,
+                                                       Apps, ShortcutWindows, AudioPadColors, DynamicColors, LightingStyles, LightLevels,
                                                        ScreenRows, ScreenPages, FollowAudio, SoftTakeover, Profiles })
                 {
                     test();

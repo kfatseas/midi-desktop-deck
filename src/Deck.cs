@@ -116,6 +116,7 @@ namespace AkaiControl
             {
                 if (disposed || exiting) return;
                 live=snapshot;
+                ShowOutputGuide(snapshot.OutputGuide,snapshot.OutputSeconds);
                 if (first)
                 {
                     first=false;
