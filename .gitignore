@@ -1,0 +1,31 @@
+# Local settings and profile backups
+profiles.json*
+*.bak
+*.tmp
+*.log
+.env
+.env.*
+
+# Preview images can contain local apps, profiles and hardware names
+preview*.png
+preview-error.txt
+/tests/renders/
+
+# Build, test and distribution outputs
+*.exe
+*.dll
+*.pdb
+*.zip
+*.sha256
+/bin/
+/obj/
+/dist/
+/artifacts/
+
+# Editor and OS files
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,30 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build Deck
+        run: .\build.ps1
+      - name: Run offline tests
+        run: .\tests\run.ps1
+      - name: Package Deck for Windows
+        uses: actions/upload-artifact@v7
+        with:
+          name: Deck-Windows-x64
+          path: |
+            Deck.exe
+            README.md
+          if-no-files-found: error
